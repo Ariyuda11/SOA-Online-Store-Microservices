@@ -1,119 +1,226 @@
-# SOA Online Store
+# SOA Online Store Microservices
 
-## Deskripsi
-SOA Online Store adalah aplikasi toko online sederhana yang dibangun menggunakan konsep **Service-Oriented Architecture (SOA)**.
+## Deskripsi Proyek
 
-Sistem ini terdiri dari beberapa service yang saling berkomunikasi secara langsung menggunakan REST API tanpa menggunakan API Gateway maupun message broker.
+SOA Online Store Microservices merupakan sistem toko online yang dikembangkan menggunakan pendekatan Service-Oriented Architecture (SOA) dan Microservices. Sistem dibangun dengan memisahkan fungsi bisnis ke dalam beberapa layanan independen yang saling berkomunikasi menggunakan REST API, GraphQL, dan asynchronous messaging melalui RabbitMQ.
+
+Proyek ini dikembangkan sebagai tugas Ujian Akhir Semester (UAS) mata kuliah Integrasi Aplikasi Enterprise (IAE) dengan tujuan mengimplementasikan konsep integrasi aplikasi, komunikasi antar service, manajemen database terdistribusi, serta containerization menggunakan Docker.
+
+---
+
+## Studi Kasus
+
+Studi kasus yang digunakan adalah sistem toko online yang memungkinkan pengguna untuk:
+
+* Melihat daftar produk yang tersedia.
+* Menambahkan data pengguna.
+* Membuat transaksi pemesanan produk.
+* Mengirim notifikasi transaksi secara asynchronous.
+* Mengakses data menggunakan GraphQL.
+* Mengelola data melalui PostgreSQL dan Hasura.
 
 ---
 
 ## Arsitektur Sistem
 
-Aplikasi terdiri dari 3 service utama:
+Sistem terdiri dari beberapa service yang saling terintegrasi:
 
-1. **User Service**  
-   Mengelola data user
+```text
+Client / Postman
+       |
+       v
+GraphQL Service (Apollo Server)
+       |
+       +------------------+
+       |                  |
+       v                  v
+User Service      Product Service
+(3001)            (3002)
+       \            /
+        \          /
+         v        v
+        Order Service
+           (3003)
+              |
+              v
+          RabbitMQ
+              |
+              v
+   Notification Service
+           (3004)
 
-2. **Product Service**  
-   Mengelola data produk
-
-3. **Order Service**  
-   Mengelola transaksi order dan berkomunikasi dengan User Service dan Product Service
+PostgreSQL <-> Hasura (8081)
+```
 
 ---
 
 ## Teknologi yang Digunakan
 
-- Node.js
-- Express.js
-- REST API
-- Postman (untuk testing API)
+| Teknologi             | Fungsi                          |
+| --------------------- | ------------------------------- |
+| Node.js               | Runtime JavaScript              |
+| Express.js            | REST API Framework              |
+| GraphQL Apollo Server | GraphQL API Gateway             |
+| RabbitMQ              | Message Broker                  |
+| PostgreSQL            | Database Management System      |
+| Hasura                | GraphQL Engine untuk PostgreSQL |
+| Docker                | Containerization                |
+| Docker Compose        | Orkestrasi Service              |
+| Postman               | API Testing Tool                |
 
 ---
 
-## Cara Menjalankan Aplikasi
+## Struktur Proyek
 
-Jalankan masing-masing service pada terminal yang berbeda:
+```text
+SOA-Online-Store-Microservices
+│
+├── graphql-service
+├── user-service
+├── product-service
+├── order-service
+├── notification-service
+│
+├── docker-compose.yml
+├── README.md
+└── PEMBAGIAN_TUGAS.md
+```
 
-### 1. User Service
+---
+
+## Implementasi Service
+
+### User Service
+
+Bertanggung jawab untuk mengelola data pengguna.
+
+Endpoint:
+
+```http
+GET /users
+GET /users/:id
+POST /users
+```
+
+---
+
+### Product Service
+
+Bertanggung jawab untuk mengelola data produk.
+
+Endpoint:
+
+```http
+GET /products
+GET /products/:id
+POST /products
+```
+
+---
+
+### Order Service
+
+Bertanggung jawab untuk mengelola transaksi pemesanan dan integrasi antar service.
+
+Endpoint:
+
+```http
+GET /orders
+GET /orders/:id
+POST /orders
+```
+
+---
+
+### Notification Service
+
+Bertanggung jawab menerima event transaksi dari RabbitMQ dan menampilkan notifikasi secara asynchronous.
+
+---
+
+### GraphQL Service
+
+Menyediakan endpoint GraphQL untuk mengakses data produk melalui Apollo Server.
+
+Endpoint:
+
+```text
+http://localhost:4000
+```
+
+---
+
+## Database dan Integrasi Data
+
+Sistem menggunakan PostgreSQL sebagai database utama yang diintegrasikan dengan Hasura GraphQL Engine.
+
+Tabel yang digunakan:
+
+* users
+* products
+* orders
+* notifications
+
+Hasura menyediakan GraphQL API secara otomatis terhadap data yang tersimpan pada PostgreSQL.
+
+---
+
+## Cara Menjalankan Sistem
+
+### Clone Repository
+
 ```bash
-cd user-service
-node index.js
+git clone https://github.com/Ariyuda11/SOA-Online-Store-Microservices.git
+```
 
-cd user-service
-node index.js
+### Masuk ke Folder Project
 
-cd product-service
-node index.js
+```bash
+cd SOA-Online-Store-Microservices
+```
 
-cd order-service
-node index.js
+### Menjalankan Docker Compose
 
-Endpoint API
-User Service (Port 3001)
-GET /users → Menampilkan semua user
-POST /users → Menambahkan user
-Product Service (Port 3002)
-GET /products → Menampilkan semua produk
-POST /products → Menambahkan produk
-Order Service (Port 3003)
-GET /orders → Menampilkan semua order
-GET /orders/:id → Menampilkan order berdasarkan ID
-POST /orders → Membuat order
+```bash
+docker compose up --build
+```
 
-{
-  "name": "Ari",
-  "email": "ari@mail.com"
-}
+---
 
-{
-  "name": "Laptop",
-  "price": 7000000,
-  "stock": 10
-}
+## Port Service
 
-{
-  "userId": 1,
-  "productId": 1,
-  "quantity": 2
-}
+| Service              | Port  |
+| -------------------- | ----- |
+| User Service         | 3001  |
+| Product Service      | 3002  |
+| Order Service        | 3003  |
+| Notification Service | 3004  |
+| GraphQL Service      | 4000  |
+| PostgreSQL           | 5432  |
+| RabbitMQ Management  | 15672 |
+| RabbitMQ Broker      | 5672  |
+| Hasura               | 8081  |
 
-Error Handling
+---
 
-Sistem akan menampilkan error jika:
+## Fitur yang Berhasil Diimplementasikan
 
-User tidak ditemukan
-Product tidak ditemukan
-Data tidak valid
+* REST API berbasis Microservices
+* GraphQL API menggunakan Apollo Server
+* Komunikasi Asynchronous menggunakan RabbitMQ
+* PostgreSQL Database Integration
+* Hasura GraphQL Engine
+* Docker Containerization
+* Docker Compose Orchestration
+* Pengujian API menggunakan Postman
 
-Contoh:
+---
 
-{
-  "message": "User not found or User Service unavailable"
-}
+## Pengembang
 
-Dokumentasi API
+Kelompok UAS Integrasi Aplikasi Enterprise (IAE)
 
-Link Postman:
-https://ariyudawidnyana15-8603012.postman.co/workspace/ariyuda's-Workspace~4492382d-9e83-4f57-8c89-83bac129767b/collection/54136707-5de98933-c84d-4ada-8536-4c1240d3bd28?action=share&creator=54136707
-
-Video Demo
-
-Link Video:
-https://drive.google.com/file/d/12DAd4Ay0hspS-Gr5SPz5HNey5_u-AyfH/view?usp=sharing
-
-
-Repository
-
-GitHub:
-https://github.com/Ariyuda11/Project-SOA-Online-Store
-
-Anggota Kelompok:
-I Gede Ariyuda Widnyana (1204230013)
-Rafi Aditya Rizaldi (1204220035)
-muhammad keanu firdaus santoso (1204230124)
-ahda ibnu afada (1204202098)
-
-Kesimpulan
-
-Aplikasi ini berhasil mengimplementasikan konsep SOA dengan komunikasi antar service secara langsung menggunakan REST API.
+1. I Gede Ariyuda Widnyana (1204230013)
+2. Rafi Aditya Rizaldi (1204220035)
+3. Muhammad Keanu Firdaus Santoso (1204230124)
+4. Ahda Ibnu Afada (1204202098)
