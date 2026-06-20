@@ -11,22 +11,38 @@ async function startConsumer() {
       durable: false
     });
 
-    console.log('Notification Service waiting for messages...');
+    console.log('Notification Service Started...');
+    console.log(`Waiting messages from queue: ${queue}`);
 
     channel.consume(queue, (message) => {
       if (message !== null) {
-        const order = JSON.parse(message.content.toString());
 
-        console.log('New Order Received Asynchronously:');
-        console.log(order);
+        const order = JSON.parse(
+          message.content.toString()
+        );
+
+        console.log('\n================================');
+        console.log('NEW ORDER NOTIFICATION');
+        console.log('================================');
+        console.log(`Order ID    : ${order.id}`);
+        console.log(`Customer    : ${order.userName}`);
+        console.log(`Product     : ${order.productName}`);
+        console.log(`Quantity    : ${order.quantity}`);
+        console.log(`Total Price : Rp ${order.total}`);
+        console.log(`Status      : ${order.status}`);
+        console.log(`Received At : ${new Date().toLocaleString()}`);
+        console.log('================================\n');
 
         channel.ack(message);
       }
     });
 
   } catch (error) {
-    console.log('RabbitMQ error:', error.message);
-    setTimeout(startConsumer, 5000);
+    console.log('RabbitMQ Connection Error:', error.message);
+
+    setTimeout(() => {
+      startConsumer();
+    }, 5000);
   }
 }
 
