@@ -22,8 +22,24 @@ async function sendOrderToQueue(order) {
       durable: false
     });
 
-    channel.sendToQueue(queue, Buffer.from(JSON.stringify(order)));
+    const orderMessage = {
+      ...order,
+      status: "SUCCESS",
+      createdAt: new Date().toISOString(),
+      sourceService: "order-service"
+    };
 
+    console.log("================================");
+    console.log("ORDER CREATED");
+    console.log("================================");
+    console.log(orderMessage);
+    console.log("================================");
+
+    channel.sendToQueue(
+      queue,
+      Buffer.from(JSON.stringify(orderMessage))
+    );
+    
     console.log('Order sent to RabbitMQ:', order);
 
     setTimeout(() => {
